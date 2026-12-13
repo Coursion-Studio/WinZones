@@ -1,10 +1,10 @@
 {
-    "version": "1.4.1",
+    "version": "1.4.2",
     "description": "Snap windows into zones with Shift + drag, and arrange every window with one key.",
     "homepage": "https://github.com/Coursion-Studio/WinZones",
     "license": "MIT",
-    "url": "https://github.com/Coursion-Studio/WinZones/releases/download/v1.4.1/WinZones-1.4.1-win.zip",
-    "hash": "1818222681321ee17bb151b23cc0ce12428d0c6d83a6de83bcdcbe7f53964661",
+    "url": "https://github.com/Coursion-Studio/WinZones/releases/download/v1.4.2/WinZones-1.4.2-win.zip",
+    "hash": "ceeba88aca4eee02945ccc515c10a6f27ae63c32c2c44620c994809f56956f41",
     "bin": "WinZones.exe",
     "shortcuts": [["WinZones.exe", "WinZones"]],
     "checkver": "github",
