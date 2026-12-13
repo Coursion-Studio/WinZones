@@ -1,7 +1,7 @@
 {
-  "crisper menus and notifications": "scherpere menu's en meldingen",
-  "Sharper menus": "Scherpere menu's",
-  "the tray menu and notifications now use ClearType text and a soft shadow, and they are drawn at the right size on every monitor, even when your monitors use different scaling.": "het systeemvakmenu en meldingen gebruiken nu ClearType-tekst en een zachte schaduw, en worden op elk beeldscherm op het juiste formaat getekend, ook als je beeldschermen verschillend zijn geschaald.",
+  "faster start with Windows": "sneller starten met Windows",
+  "Ready when you sign in": "Klaar zodra je je aanmeldt",
+  "with **Start with Windows** on, WinZones now starts the moment you sign in instead of waiting behind your other startup apps. It switches over by itself after the update.": "als **Starten met Windows** aan staat, start WinZones nu meteen wanneer je je aanmeldt, in plaats van te wachten op je andere opstart-apps. Na de update gaat dit vanzelf.",
   "'{0}' will be removed. This cannot be undone.": "'{0}' wordt verwijderd. Dit kan niet ongedaan worden gemaakt.",
   "'{0}' will be removed. Your windows stay where they are.": "'{0}' wordt verwijderd. Je vensters blijven waar ze zijn.",
   "1 monitor ({0})": "1 beeldscherm ({0})",

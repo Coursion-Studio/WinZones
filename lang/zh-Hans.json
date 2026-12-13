@@ -1,7 +1,7 @@
 {
-  "crisper menus and notifications": "更清晰的菜单和通知",
-  "Sharper menus": "更清晰的菜单",
-  "the tray menu and notifications now use ClearType text and a soft shadow, and they are drawn at the right size on every monitor, even when your monitors use different scaling.": "托盘菜单和通知现在使用 ClearType 文字和柔和阴影，即使各显示器的缩放比例不同，也能以正确的尺寸显示。",
+  "faster start with Windows": "随 Windows 更快启动",
+  "Ready when you sign in": "登录即可使用",
+  "with **Start with Windows** on, WinZones now starts the moment you sign in instead of waiting behind your other startup apps. It switches over by itself after the update.": "开启 **随 Windows 启动** 后，WinZones 现在会在您登录时立即启动，无需等待其他启动应用。更新后会自动切换。",
   "'{0}' will be removed. This cannot be undone.": "将删除“{0}”。此操作无法撤消。",
   "'{0}' will be removed. Your windows stay where they are.": "将删除“{0}”。你的窗口会保留在原位置。",
   "1 monitor ({0})": "1 台显示器（{0}）",

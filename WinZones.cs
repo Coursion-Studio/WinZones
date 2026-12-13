@@ -1215,6 +1215,95 @@ namespace WinZones
     }
 
     // =====================================================================================
+    //  Start with Windows: a Task Scheduler logon task
+    // =====================================================================================
+    /// "Start with Windows" uses a per-user Task Scheduler task with a logon trigger. Unlike the
+    /// registry Run list, which Windows works through one app at a time after a startup delay,
+    /// a logon task starts the moment you sign in. No admin rights are needed for a task that
+    /// runs as yourself. The Run list stays as the fallback when the task can't be created.
+    internal static class LogonTask
+    {
+        public const string AutostartArg = "--autostart";
+
+        /// Task names are shared by all users of the PC, so each user gets their own.
+        public static string Name { get { return AppInfo.Name + " (" + Environment.UserName + ")"; } }
+
+        /// Task definition: starts `exe` at this user's sign-in, at normal priority, with no time limit.
+        public static string Xml(string exe, string user)
+        {
+            string e = System.Security.SecurityElement.Escape(exe), u = System.Security.SecurityElement.Escape(user);
+            string dir = System.Security.SecurityElement.Escape(Path.GetDirectoryName(exe));
+            return "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\n" +
+                "<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\n" +
+                "  <RegistrationInfo><Author>" + AppInfo.Name + "</Author><Description>Starts " + AppInfo.Name + " when you sign in. Turn it off in " + AppInfo.Name + " Settings &gt; General &gt; Start with Windows.</Description></RegistrationInfo>\n" +
+                "  <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>" + u + "</UserId></LogonTrigger></Triggers>\n" +
+                "  <Principals><Principal id=\"Author\"><UserId>" + u + "</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>\n" +
+                "  <Settings>\n" +
+                "    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>\n" +
+                "    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>\n" +
+                "    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>\n" +
+                "    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>\n" +
+                "    <Priority>4</Priority>\n" +
+                "  </Settings>\n" +
+                "  <Actions Context=\"Author\"><Exec><Command>" + e + "</Command><Arguments>" + AutostartArg + "</Arguments><WorkingDirectory>" + dir + "</WorkingDirectory></Exec></Actions>\n" +
+                "</Task>\n";
+        }
+
+        /// The exe a task definition starts, or null.
+        public static string CommandOf(string xml)
+        {
+            if (xml == null) return null;
+            var m = System.Text.RegularExpressions.Regex.Match(xml, "<Command>(.*?)</Command>", System.Text.RegularExpressions.RegexOptions.Singleline);
+            if (!m.Success) return null;
+            return m.Groups[1].Value.Trim().Trim('"').Replace("&lt;", "<").Replace("&gt;", ">").Replace("&quot;", "\"").Replace("&apos;", "'").Replace("&amp;", "&");
+        }
+
+        /// The exe our task starts, or null when there is no task (or Task Scheduler isn't reachable).
+        public static string Command
+        {
+            get
+            {
+                try { return CommandOf((string)Get(Call(Folder(), "GetTask", Name), "Xml")); }
+                catch { return null; }
+            }
+        }
+
+        public static bool Register(string exe)
+        {
+            try
+            {
+                string user = System.Security.Principal.WindowsIdentity.GetCurrent().Name;
+                // 6 = create or update, 3 = run only when the user is signed in (no password stored)
+                Call(Folder(), "RegisterTask", Name, Xml(exe, user), 6, null, null, 3, null);
+                return string.Equals(Command, exe, StringComparison.OrdinalIgnoreCase);
+            }
+            catch { return false; }
+        }
+
+        public static void Delete()
+        {
+            try { Call(Folder(), "DeleteTask", Name, 0); } catch { }
+        }
+
+        private static object Folder()
+        {
+            object svc = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service", true));
+            Call(svc, "Connect");
+            return Call(svc, "GetFolder", "\\");
+        }
+
+        private static object Call(object o, string method, params object[] args)
+        {
+            return o.GetType().InvokeMember(method, System.Reflection.BindingFlags.InvokeMethod, null, o, args);
+        }
+
+        private static object Get(object o, string prop)
+        {
+            return o.GetType().InvokeMember(prop, System.Reflection.BindingFlags.GetProperty, null, o, null);
+        }
+    }
+
+    // =====================================================================================
     //  Application
     // =====================================================================================
     internal class App : ApplicationContext
@@ -1279,6 +1368,11 @@ namespace WinZones
             // updates: first check shortly after start, then every 6 hours
             updateTimer.Tick += (s, e) => { updateTimer.Interval = 6 * 60 * 60 * 1000; CheckForUpdates(false, null); };
             SetUpdateChecks(cfg.CheckForUpdates);
+
+            // off the startup path: move an old Run-list entry to the faster logon task
+            var startupFix = new System.Windows.Forms.Timer { Interval = 5000 };
+            startupFix.Tick += (s, e) => { startupFix.Dispose(); MigrateStartup(); };
+            startupFix.Start();
 
             // configs from before 1.4 don't know about the tour: their owners have seen WinZones already
             if (!firstRun && string.IsNullOrEmpty(cfg.LastSeenVersion) && !cfg.OnboardingDone) cfg.OnboardingDone = true;
@@ -2364,10 +2458,16 @@ namespace WinZones
 #if STORE
             return StoreStartup.IsEnabled();
 #else
-            using (var k = Registry.CurrentUser.OpenSubKey(RunKey))
-                return k != null && k.GetValue(AppInfo.Name) != null;
+            if (startupCache == null)
+            {
+                using (var k = Registry.CurrentUser.OpenSubKey(RunKey))
+                    startupCache = (k != null && k.GetValue(AppInfo.Name) != null && !RunEntryDisabled()) || LogonTask.Command != null;
+            }
+            return startupCache.Value;
 #endif
         }
+
+        private bool? startupCache;   // asking Task Scheduler takes a moment, and the tray menu asks every time it opens
 
         public void SetStartup(bool on)
         {
@@ -2379,13 +2479,65 @@ namespace WinZones
                 try { Process.Start("ms-settings:startupapps"); } catch { }
             }
 #else
+            startupCache = null;
+            string exe = Application.ExecutablePath;
+            // a logon task starts right at sign-in; the Run list is the fallback
+            bool viaTask = on && LogonTask.Register(exe);
+            if (!on) LogonTask.Delete();
             using (var k = Registry.CurrentUser.OpenSubKey(RunKey, true))
             {
                 if (k == null) return;
-                if (on) k.SetValue(AppInfo.Name, "\"" + Application.ExecutablePath + "\"");
+                if (on && !viaTask) k.SetValue(AppInfo.Name, "\"" + exe + "\" " + LogonTask.AutostartArg);
                 else k.DeleteValue(AppInfo.Name, false);
             }
 #endif
+        }
+
+        /// Moves an older "Start with Windows" setup (the registry Run list) to the faster logon task,
+        /// and repairs a task whose exe was moved away. Only touches entries that start this copy.
+        private void MigrateStartup()
+        {
+#if !STORE
+            try
+            {
+                string exe = Application.ExecutablePath, run;
+                using (var k = Registry.CurrentUser.OpenSubKey(RunKey))
+                    run = k == null ? null : k.GetValue(AppInfo.Name) as string;
+                string task = LogonTask.Command;
+                bool runIsHere = run != null && !RunEntryDisabled() && SamePath(ExeOfCommandLine(run), exe);
+                bool taskIsStale = task != null && !SamePath(task, exe) && !File.Exists(task);
+                if (runIsHere || taskIsStale) SetStartup(true);
+            }
+            catch { }
+#endif
+        }
+
+        /// True when the Run entry was switched off in Windows Settings or Task Manager. Windows keeps the
+        /// entry and notes the choice here, so it must not be moved to a task (that would turn it back on).
+        private static bool RunEntryDisabled()
+        {
+            using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"))
+                return k != null && IsDisabledMark(k.GetValue(AppInfo.Name) as byte[]);
+        }
+
+        /// StartupApproved values start with an even byte (2, 6) when enabled and an odd one (3, 7) when disabled.
+        internal static bool IsDisabledMark(byte[] mark)
+        {
+            return mark != null && mark.Length > 0 && (mark[0] & 1) == 1;
+        }
+
+        internal static string ExeOfCommandLine(string commandLine)
+        {
+            string s = (commandLine ?? "").Trim();
+            if (s.StartsWith("\"")) { int end = s.IndexOf('"', 1); return end > 0 ? s.Substring(1, end - 1) : s.Trim('"'); }
+            int space = s.IndexOf(".exe ", StringComparison.OrdinalIgnoreCase);
+            return space > 0 ? s.Substring(0, space + 4) : s;
+        }
+
+        private static bool SamePath(string a, string b)
+        {
+            try { return string.Equals(Path.GetFullPath(a).TrimEnd('\\'), Path.GetFullPath(b).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase); }
+            catch { return false; }
         }
 
         /// Shows a small toast (bottom of the screen) instead of a Windows balloon tip.
@@ -2434,6 +2586,8 @@ namespace WinZones
                 // after an update, wait for the old version to exit instead of handing over to it
                 if (!AcquireInstance(mutex, updatedFrom != null ? 20000 : 0))
                 {
+                    // started at sign-in but already running (say, from both the Run list and the task): stay quiet
+                    if (Array.Exists(args, a => string.Equals(a, LogonTask.AutostartArg, StringComparison.OrdinalIgnoreCase))) return;
                     showSignal.Set();   // already running: ask that instance to open its settings window
                     return;
                 }

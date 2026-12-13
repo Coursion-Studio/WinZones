@@ -1,7 +1,7 @@
 {
-  "crisper menus and notifications": "schärfere Menüs und Benachrichtigungen",
-  "Sharper menus": "Schärfere Menüs",
-  "the tray menu and notifications now use ClearType text and a soft shadow, and they are drawn at the right size on every monitor, even when your monitors use different scaling.": "Das Infobereichsmenü und Benachrichtigungen verwenden jetzt ClearType-Text und einen weichen Schatten und werden auf jedem Bildschirm in der richtigen Größe angezeigt, auch bei unterschiedlicher Skalierung.",
+  "faster start with Windows": "schnellerer Start mit Windows",
+  "Ready when you sign in": "Bereit, wenn Sie sich anmelden",
+  "with **Start with Windows** on, WinZones now starts the moment you sign in instead of waiting behind your other startup apps. It switches over by itself after the update.": "Ist **Mit Windows starten** aktiviert, startet WinZones jetzt direkt bei der Anmeldung, statt auf Ihre anderen Autostart-Apps zu warten. Die Umstellung erfolgt nach dem Update automatisch.",
   "'{0}' will be removed. This cannot be undone.": "„{0}“ wird entfernt. Dies kann nicht rückgängig gemacht werden.",
   "'{0}' will be removed. Your windows stay where they are.": "„{0}“ wird entfernt. Ihre Fenster bleiben, wo sie sind.",
   "1 monitor ({0})": "1 Bildschirm ({0})",

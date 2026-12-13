@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.2 — faster start with Windows
+
+_2026-12-13_
+
+- **Ready when you sign in:** with **Start with Windows** on, WinZones now starts the moment you sign in instead of waiting behind your other startup apps. It switches over by itself after the update.
+
 ## 1.4.1 — crisper menus and notifications
 
 _2026-11-21_

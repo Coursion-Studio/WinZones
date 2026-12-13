@@ -1,7 +1,7 @@
 {
-  "crisper menus and notifications": "より鮮明なメニューと通知",
-  "Sharper menus": "より鮮明なメニュー",
-  "the tray menu and notifications now use ClearType text and a soft shadow, and they are drawn at the right size on every monitor, even when your monitors use different scaling.": "通知領域のメニューと通知が ClearType テキストと柔らかい影を使うようになり、ディスプレイごとに拡大率が異なっても正しいサイズで表示されます。",
+  "faster start with Windows": "Windows 起動時の開始を高速化",
+  "Ready when you sign in": "サインインしたらすぐ使える",
+  "with **Start with Windows** on, WinZones now starts the moment you sign in instead of waiting behind your other startup apps. It switches over by itself after the update.": "**Windows の起動時に開始** がオンの場合、ほかのスタートアップ アプリを待たずに、サインインと同時に WinZones が起動するようになりました。更新後に自動で切り替わります。",
   "'{0}' will be removed. This cannot be undone.": "「{0}」を削除します。この操作は元に戻せません。",
   "'{0}' will be removed. Your windows stay where they are.": "「{0}」を削除します。ウィンドウはそのままの位置に残ります。",
   "1 monitor ({0})": "モニター 1 台 ({0})",

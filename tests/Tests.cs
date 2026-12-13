@@ -50,6 +50,7 @@ internal static class Tests
         WorkspaceTests();
         ConfigTests();
         UpdaterTests();
+        StartupTests();
         Eq(Program.CliCommand(new[] { "--workspace", "Coding" }), "workspace:Coding", "--workspace restores a workspace");
         Eq(Program.CliCommand(new[] { "--ARRANGE" }), "arrange", "switches are case-insensitive");
         Eq(Program.CliCommand(new[] { "--workspace" }), null, "--workspace needs a name");
@@ -267,5 +268,26 @@ internal static class Tests
         var info = Updater.ParseRelease(json, new Version(1, 3, 0));
         Check(info != null && info.ZipUrl == "u1" && info.ShaUrl == "u2" && info.ZipDigest == "ab", "release with an installer asset still updates from the zip");
         Check(Updater.ParseRelease(json, new Version(9, 0, 0)) == null, "same version is not an update");
+    }
+
+    // ------------------------------------------------------------------ start with Windows
+    private static void StartupTests()
+    {
+        string exe = @"C:\Tools & Apps\Kuray's\WinZones.exe";
+        string xml = LogonTask.Xml(exe, @"PC\R&D");
+        Eq(LogonTask.CommandOf(xml), exe, "the logon task's exe survives XML escaping");
+        Check(xml.Contains("<UserId>PC\\R&amp;D</UserId>"), "the user name is escaped");
+        Check(xml.Contains("<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>"), "the task is never stopped after 3 days (Task Scheduler's default)");
+        Check(xml.Contains("<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>"), "the task also starts on battery");
+        Check(xml.Contains("<Priority>4</Priority>"), "the app runs at normal priority, not Task Scheduler's below-normal default");
+        Check(xml.Contains("<Arguments>" + LogonTask.AutostartArg + "</Arguments>"), "the task passes --autostart");
+        var doc = new System.Xml.XmlDocument(); doc.LoadXml(xml.Substring(xml.IndexOf("<Task", StringComparison.Ordinal)));
+        Check(doc.DocumentElement.LocalName == "Task", "the task definition is well-formed XML");
+        Check(LogonTask.CommandOf("<Task/>") == null && LogonTask.CommandOf(null) == null, "no command, no exe");
+        Eq(App.ExeOfCommandLine("\"C:\\A B\\WinZones.exe\" --autostart"), @"C:\A B\WinZones.exe", "quoted Run value");
+        Eq(App.ExeOfCommandLine("\"C:\\A B\\WinZones.exe\""), @"C:\A B\WinZones.exe", "quoted Run value without arguments");
+        Eq(App.ExeOfCommandLine(@"C:\Tools\WinZones.exe --autostart"), @"C:\Tools\WinZones.exe", "unquoted Run value");
+        Check(App.IsDisabledMark(new byte[] { 3, 0, 0, 0 }) && !App.IsDisabledMark(new byte[] { 2, 0, 0, 0 }) && !App.IsDisabledMark(null), "an entry switched off in Windows Settings is recognised");
+        Check(Program.CliCommand(new[] { LogonTask.AutostartArg }) == null, "--autostart is not a remote command");
     }
 }

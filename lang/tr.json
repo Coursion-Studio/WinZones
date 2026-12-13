@@ -1,7 +1,7 @@
 {
-  "crisper menus and notifications": "daha net menüler ve bildirimler",
-  "Sharper menus": "Daha net menüler",
-  "the tray menu and notifications now use ClearType text and a soft shadow, and they are drawn at the right size on every monitor, even when your monitors use different scaling.": "sistem tepsisi menüsü ve bildirimler artık ClearType metin ve yumuşak bir gölge kullanıyor; ekranlarınız farklı ölçeklendirme kullansa bile her ekranda doğru boyutta çiziliyor.",
+  "faster start with Windows": "Windows ile daha hızlı başlangıç",
+  "Ready when you sign in": "Oturum açtığınızda hazır",
+  "with **Start with Windows** on, WinZones now starts the moment you sign in instead of waiting behind your other startup apps. It switches over by itself after the update.": "**Windows ile başlat** açıkken WinZones artık diğer başlangıç uygulamalarını beklemeden, oturum açtığınız anda başlıyor. Güncellemeden sonra geçiş kendiliğinden yapılır.",
   "'{0}' will be removed. This cannot be undone.": "'{0}' kaldırılacak. Bu işlem geri alınamaz.",
   "'{0}' will be removed. Your windows stay where they are.": "'{0}' kaldırılacak. Pencereleriniz oldukları yerde kalır.",
   "1 monitor ({0})": "1 ekran ({0})",

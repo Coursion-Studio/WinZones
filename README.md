@@ -245,6 +245,12 @@ WinZones only talks to github.com for this, and it sends no data about you. If W
 </details>
 
 <details>
+<summary><b>How does "Start with Windows" work?</b></summary>
+
+WinZones adds a task named **WinZones (your user name)** to Task Scheduler that starts it the moment you sign in. That's faster than the usual startup list in **Settings → Apps → Startup**, which Windows works through one app at a time after a delay, so with Steam, Discord and friends WinZones could take half a minute to appear. No admin rights are needed. Turn it off in **Settings → General → Start with Windows**, and the uninstaller removes the task. If the task can't be created, WinZones uses the normal startup list instead.
+</details>
+
+<details>
 <summary><b>Where are my settings stored?</b></summary>
 
 Settings live in `%APPDATA%\WinZones\winzones.json`. **Portable mode:** put a `winzones.json`, or an empty `portable.txt`, next to `WinZones.exe` and that file is used instead.

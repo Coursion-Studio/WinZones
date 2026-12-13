@@ -76,8 +76,45 @@ namespace WinZonesSetup
             get
             {
                 using (var k = Registry.CurrentUser.OpenSubKey(RunKey))
-                    return k != null && k.GetValue(RunValue) != null;
+                    if (k != null && k.GetValue(RunValue) != null) return true;
+                return TaskCommand() != null;
             }
+        }
+
+        // WinZones starts at sign-in through a Task Scheduler logon task (it moves a Run entry there
+        // itself on its next start). Same name as LogonTask.Name in the app.
+        private static string TaskName { get { return AppName + " (" + Environment.UserName + ")"; } }
+
+        /// The exe the logon task starts, or null when there is none.
+        private static string TaskCommand()
+        {
+            try
+            {
+                var psi = new ProcessStartInfo("schtasks.exe", "/query /tn \"" + TaskName + "\" /xml")
+                { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+                using (var p = Process.Start(psi))
+                {
+                    string xml = p.StandardOutput.ReadToEnd();
+                    p.WaitForExit(10000);
+                    if (p.ExitCode != 0) return null;
+                    var m = System.Text.RegularExpressions.Regex.Match(xml, "<Command>(.*?)</Command>", System.Text.RegularExpressions.RegexOptions.Singleline);
+                    return m.Success ? System.Net.WebUtility.HtmlDecode(m.Groups[1].Value).Trim().Trim('"') : null;
+                }
+            }
+            catch { return null; }
+        }
+
+        private static void DeleteTaskIfHere()
+        {
+            string cmd = TaskCommand();
+            if (cmd == null || !PointsHere("\"" + cmd + "\"")) return;
+            try
+            {
+                using (var p = Process.Start(new ProcessStartInfo("schtasks.exe", "/delete /tn \"" + TaskName + "\" /f")
+                { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true }))
+                    p.WaitForExit(10000);
+            }
+            catch { }
         }
 
         // ------------------------------------------------------------ install / update
@@ -98,11 +135,14 @@ namespace WinZonesSetup
 
             progress(0.8, "Registering with Windows...");
             Register();
+            bool hasTask = PointsHere(TaskCommand());
             using (var k = Registry.CurrentUser.CreateSubKey(RunKey))
             {
-                if (startup) k.SetValue(RunValue, "\"" + ExePath + "\"");
+                // with a logon task already in place, a Run entry would only start WinZones twice
+                if (startup && !hasTask) k.SetValue(RunValue, "\"" + ExePath + "\" --autostart");
                 else if (PointsHere(k.GetValue(RunValue) as string)) k.DeleteValue(RunValue, false);
             }
+            if (!startup && hasTask) DeleteTaskIfHere();
             progress(1, "Done");
         }
 
@@ -121,6 +161,7 @@ namespace WinZonesSetup
             TryDelete(ShortcutPath);
             using (var k = Registry.CurrentUser.OpenSubKey(RunKey, true))
                 if (k != null && PointsHere(k.GetValue(RunValue) as string)) k.DeleteValue(RunValue, false);
+            DeleteTaskIfHere();
             Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false);
 
             progress(0.65, "Removing files...");
